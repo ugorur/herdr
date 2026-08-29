@@ -1,0 +1,110 @@
+id = "whycodes"
+version = "2026.08.30.1"
+min_engine_version = 3
+updated_at = "2026-08-30T00:00:00Z"
+aliases = ["whycode", "why-codes"]
+
+# Evidence: WhyCodes 0.2.0 TUI source (crates/tui).
+#
+# Idle header is `?whycodes` plus `enter send · tab scrollback`. The prompt box
+# uses a `❯` prefix and a bottom caption `agent · provider/model · Med`.
+#
+# Busy turns paint a Grok-style strip above the prompt:
+#   "⠋ generating 1.2s · bash …… ⇣12k [stop]"
+# Thinking uses the same strip with a `thinking` label. Permission and question
+# dialogs also keep `[stop]` because `is_busy()` includes those states, so
+# working rules require a generating/thinking label rather than the chip alone.
+# The header then shows `esc cancel · tab focus`.
+#
+# Permission dialogs are titled `Permission required` with
+# `Allow this tool to run?` and footer `y/a allow · n/d deny`.
+# Question dialogs are titled `Question` with option rows and footer
+# `Enter select` / `o Other`, or `Space toggle` / `Enter done` for multi-select.
+
+[[rules]]
+id = "permission_dialog_blocked"
+state = "blocked"
+priority = 980
+region = "bottom_non_empty_lines(16)"
+visible_blocker = true
+contains = ["Permission required", "Allow this tool to run?"]
+
+[[rules]]
+id = "question_dialog_blocked"
+state = "blocked"
+priority = 970
+region = "bottom_non_empty_lines(16)"
+visible_blocker = true
+any = [
+  { contains = ["Enter select", "o Other"] },
+  { contains = ["Space toggle", "Enter done"] },
+  { contains = ["Enter submit", "Esc back"] },
+]
+
+[[rules]]
+id = "permission_status_blocked"
+state = "blocked"
+priority = 960
+region = "bottom_non_empty_lines(8)"
+visible_blocker = true
+contains = ["waiting for permission", "[stop]"]
+
+[[rules]]
+id = "question_status_blocked"
+state = "blocked"
+priority = 960
+region = "bottom_non_empty_lines(8)"
+visible_blocker = true
+contains = ["waiting for answer", "[stop]"]
+
+[[rules]]
+id = "turn_status_working"
+state = "working"
+priority = 900
+region = "bottom_non_empty_lines(8)"
+visible_working = true
+contains = ["[stop]"]
+any = [
+  { contains = ["generating"] },
+  { contains = ["thinking"] },
+]
+
+[[rules]]
+id = "esc_cancel_working"
+state = "working"
+priority = 850
+region = "top_non_empty_lines(2)"
+visible_working = true
+contains = ["esc cancel", "tab focus"]
+not = [
+  { contains = ["Permission required"] },
+  { contains = ["waiting for permission"] },
+  { contains = ["waiting for answer"] },
+  { contains = ["Enter select"] },
+  { contains = ["Enter done"] },
+  { contains = ["Enter submit"] },
+]
+
+[[rules]]
+id = "idle_header_shortcuts"
+state = "idle"
+priority = 700
+region = "top_non_empty_lines(2)"
+visible_idle = true
+contains = ["?whycodes", "enter send", "tab scrollback"]
+
+[[rules]]
+id = "idle_prompt_caption"
+state = "idle"
+priority = 650
+region = "bottom_non_empty_lines(6)"
+visible_idle = true
+line_regex = ['^\s*❯']
+not = [
+  { contains = ["[stop]"] },
+  { contains = ["Permission required"] },
+  { contains = ["waiting for permission"] },
+  { contains = ["waiting for answer"] },
+  { contains = ["Enter select"] },
+  { contains = ["Enter done"] },
+]

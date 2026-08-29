@@ -406,6 +406,55 @@ fn muse_manifest_requires_complete_live_controls() {
 }
 
 #[test]
+fn whycodes_manifest_requires_complete_live_controls() {
+    let working = explain(
+        Agent::WhyCodes,
+        "⠋ generating 1.2s · bash\n⇣12k [stop]\n╭─────────────────────────╮\n│ ❯                       │\n╰──── build · openai/gpt-5 · Med ─╯",
+    );
+    assert_eq!(working.state, AgentState::Working);
+    assert!(working.visible_working);
+    assert_eq!(
+        working.matched_rule.as_ref().map(|rule| rule.id.as_str()),
+        Some("turn_status_working")
+    );
+
+    let thinking = explain(
+        Agent::WhyCodes,
+        "⠹ thinking 2.8s\n[stop]\n╭─────────────────────────╮\n│ ❯                       │\n╰──── build · openai/gpt-5 · Med ─╯",
+    );
+    assert_eq!(thinking.state, AgentState::Working);
+    assert!(thinking.visible_working);
+
+    let permission = explain(
+        Agent::WhyCodes,
+        "Permission required\n\nTool  bash\n\nCommand\n$ ls -la /tmp\n\nAllow this tool to run?\n\ny/a allow · n/d deny · Esc / [✗]",
+    );
+    assert_eq!(permission.state, AgentState::Blocked);
+    assert!(permission.visible_blocker);
+
+    let permission_status = explain(
+        Agent::WhyCodes,
+        "waiting for permission\n[stop]\n╭─────────────────────────╮\n│ ❯                       │\n╰──── build · openai/gpt-5 · Med ─╯",
+    );
+    assert_eq!(permission_status.state, AgentState::Blocked);
+    assert!(permission_status.visible_blocker);
+
+    let question = explain(
+        Agent::WhyCodes,
+        "Question\n\nWhat approach should we take?\n\n▸ 1. SQLite — Simple local store for v1\n  2. Postgres — Better multi-user later\n\n↑/↓  y copy  Enter select  o Other  Esc",
+    );
+    assert_eq!(question.state, AgentState::Blocked);
+    assert!(question.visible_blocker);
+
+    let idle = explain(
+        Agent::WhyCodes,
+        "▮  ?whycodes  ·  herdr\nenter send · tab scrollback · ^t agent · /help help\n\n╭─────────────────────────╮\n│ ❯                       │\n╰──── build · openai/gpt-5 · Med ─╯",
+    );
+    assert_eq!(idle.state, AgentState::Idle);
+    assert!(idle.visible_idle);
+}
+
+#[test]
 fn manifest_validation_rejects_unknown_fields_empty_rules_invalid_regions_and_regexes() {
     assert!(parse_manifest(
         r#"
